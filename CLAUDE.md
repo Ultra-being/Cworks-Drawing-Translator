@@ -1,5 +1,18 @@
 # Cworks Drawing Translator (dxft)
 
+**Check you are in the right folder before you touch anything.**
+
+Live:     `.../Cworks-intel/drawing-translator`, Python app under `src/dxft/`
+Not live: `.../Cworks-intel/Cworks-Drawing-Translator`, a Node scaffold under `artifacts/`
+          and `lib/`, stuck at the split commit of 14 September 2026
+
+Both folders have the same `origin`: `Ultra-being/Cworks-Drawing-Translator.git`. The dead
+one is an abandoned first attempt at splitting this app out of the Navigator monorepo. It
+holds no `src/dxft/` at all, so nothing you need is in it, but it can still fetch, commit
+and push to the real repository. Do not work there, and do not pull there to "catch it up".
+
+If the path you are editing does not end in `/drawing-translator`, stop.
+
 Translates the text of construction drawings between Japanese, Russian and English
 without touching geometry. Run as a managed service: staff upload a drawing, review the
 translations, download the result. Live at cworks-drawing-translator.onrender.com.

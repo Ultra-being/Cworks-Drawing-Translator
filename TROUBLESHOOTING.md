@@ -266,6 +266,52 @@ viewer limitation, not a translation fault.
 
 ## C. Something is wrong with the app
 
+### An upload fails with "Internal Server Error"
+
+The progress bar fills, then a box says the file did not upload and names an Internal
+Server Error. The drawing is fine. The server has run out of disk.
+
+Every upload is written twice before any work starts: once to a temporary file, then
+copied into the job folder. A 183 MB drawing therefore needs about 370 MB free just to be
+accepted. With no room, the copy fails and the app has nothing better to say than 500,
+because it does not measure the disk. That is a gap, not a mystery, and it is why this
+entry exists.
+
+**What to do.** Delete finished jobs you no longer need, then upload again.
+
+**What deleting actually does.** A delete does not free space. It moves the job to a bin
+on the same disk, where it stays for 14 days so a misplaced click can be undone. What does
+free space is a side effect: every delete also clears bin entries older than a fortnight.
+So the room you get back is somebody's deletions from two weeks ago, not today's. If the
+disk is full and the bin holds nothing old, deleting will not help and the disk has to grow.
+
+**Checking it.** Render dashboard, the service `cworks-drawing-translator`, Disk. Or the
+Web Shell:
+
+    df -h /data
+    du -sh /data/jobs/* | sort -h | tail -15
+
+### What a job costs on disk
+
+Measured on 11 December 2026, because the disk filled and the guesses were all wrong.
+
+A finished job is about twice the size of the drawing that went in. For the 190 MB sets
+being translated that week, **350 MB each, kept forever**. Nothing expires.
+
+    407M  20261211-095019        350M  20261210-170619
+    355M  20261211-114006        350M  20261210-165201
+    350M  20261211-100122        349M  20261210-141332
+
+Fifteen drawings over two days came to 4.9 GB. At that pace a 10 GB disk holds under two
+days of work, which is exactly what happened.
+
+Two things that look like the cause and are not. The bin held 3.2 MB. Every preview image
+on the whole disk came to 7.4 MB. Neither is worth chasing: the space is the jobs
+themselves, in `input.dxf`, `output.dxf` and `inventory.json`.
+
+The disk was raised from 10 GB to 50 GB on 11 December 2026. Resizing did not restart the
+service and no running translation was lost.
+
 ### A drawing sits there doing nothing, with every step grey
 
 Reading starts by itself on upload, so a drawing still showing no steps was

@@ -472,7 +472,11 @@ def wrap_to(text: str, cap_em: float | list[float], max_lines: int, cjk: bool) -
     wf = 1.0
     while True:
         lines = _greedy(text, [c / wf for c in caps], cjk)
-        if len(lines) <= max_lines:
+        # The line count alone is not enough: a single word cannot be broken,
+        # so _greedy returns it as one line however far past the wall it runs.
+        room = [c / wf for c in caps]
+        too_wide = any(em_width(l) > room[min(i, len(room) - 1)] + 0.05 for i, l in enumerate(lines))
+        if len(lines) <= max_lines and not too_wide:
             return lines, round(wf, 2), False
         if wf - 0.05 < WF_FLOOR - 1e-9:
             break

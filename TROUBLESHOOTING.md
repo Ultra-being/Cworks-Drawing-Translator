@@ -50,6 +50,11 @@ translation will too, and that is not something the app introduced.
 If the original was clean and the English is not, use **Report a problem**. That is a real
 fault and it needs measuring, not guessing.
 
+A single word that ran through a cell wall at full width, typically a short Japanese or
+Russian category heading such as 移設 becoming "Relocation", was a bug fixed on 16 December
+2026: the app cannot break one word, and counted it as fitting. It now narrows it. On a job
+translated before the fix, press **Re-patch**. There is no need to translate again.
+
 ### Before and After show different parts of the drawing
 
 They should always show the same region, so this looks alarming. Until 6 October

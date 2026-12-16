@@ -282,12 +282,12 @@ def render(dxf_path: Path, png_path: Path, window: tuple[float, float, float, fl
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from ezdxf import recover
+    from .inventory import load
     from ezdxf.addons.drawing import RenderContext, Frontend
     from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
     from ezdxf.addons.drawing.config import Configuration, ColorPolicy, BackgroundPolicy
 
-    doc, _ = recover.readfile(str(dxf_path))
+    doc, _ = load(str(dxf_path))
     _point_cjk_styles_at_cjk_font(doc)
     _drop_inline_fonts(doc)
     _stop_phantom_wrapping(doc)

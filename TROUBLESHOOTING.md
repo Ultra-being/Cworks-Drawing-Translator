@@ -371,6 +371,25 @@ The upload has its own progress bar. If it filled and nothing appeared, the file
 probably still being read. Wait rather than uploading again. Repeated uploads of the same
 drawing create duplicate jobs, which is the commonest cause of confusion on a busy day.
 
+### Read fails with "surrogates not allowed"
+
+The red box ends `UnicodeEncodeError: 'utf-8' codec can't encode character '\udc90'`, and
+a yellow bar says the drawing "has not been read yet". Pressing Re-read drawing fails
+the same way. Nothing was translated and nothing was charged.
+
+The drawing is an old AutoCAD file (R12 to R2004, `AC1009` to `AC1018`) whose layer or text
+names are in Shift-JIS, and which does not say so. Newer files, and older ones saved with
+an encoding, carry a `$DWGCODEPAGE` line in the header. This one has none, so the reader
+assumed Western European text and could not read bytes such as `0x90`.
+
+Fixed on 16 December 2026: with no `$DWGCODEPAGE`, a file older than R2007 that is not
+valid UTF-8 but reads cleanly as Shift-JIS with real Japanese in it is read as Shift-JIS.
+The downloaded DXF says so in its header and keeps the layer names byte for byte. Found on
+`A-00_図面リスト$1.dxf` (Menshkin 1216).
+
+If it still happens on a drawing from a Russian or Chinese office, the file is probably in
+another old encoding (Windows-1251 or GBK). Send the file: only the file shows which.
+
 ### A stage shows a red error
 
 Read it. Most are network or API hiccups. Press the stage again. Nothing is lost, because

@@ -599,9 +599,58 @@ def _walk(doc: Drawing, space: Iterable, where: str, out: list[TextItem]) -> Non
                                 raw="", plain=f"[unreadable: {ex}]", lang="none"))
 
 
+def _declare_shift_jis_if_undeclared(path: str) -> str | None:
+    """Old (R12 to R2004) DXF files carry no encoding of their own beyond the
+    optional $DWGCODEPAGE header. Japanese CAD often leaves it out and writes
+    layer and text names in Shift-JIS. ezdxf then assumes Windows-1252, cannot
+    read bytes like 0x90, and hands back strings that crash as soon as anything
+    encodes them ("surrogates not allowed").
+
+    When the file declares nothing, is older than R2007, is not valid UTF-8, and
+    reads cleanly as Shift-JIS with real Japanese in it, return the path of a
+    temporary copy that declares ANSI_932. Otherwise return None and the file
+    is read as before. The copy is only ever read. Saving from it writes
+    Shift-JIS back, so the layer names come out as they went in."""
+    import tempfile
+
+    data = open(path, "rb").read()
+    if b"$DWGCODEPAGE" in data[:200000]:
+        return None
+    m = re.search(rb"\$ACADVER\r?\n\s*1\r?\n(AC\d+)", data[:200000])
+    if not m or m.group(1) >= b"AC1021":
+        return None
+    try:
+        data.decode("utf-8")
+        return None  # valid UTF-8 (or plain ASCII): nothing to rescue
+    except UnicodeDecodeError:
+        pass
+    try:
+        text = data.decode("cp932")
+    except UnicodeDecodeError:
+        return None
+    if not JA.search(text):
+        return None
+    nl = b"\r\n" if b"\r\n" in data[:200] else b"\n"
+    end = m.end()
+    # Skip to the end of the version line, then add the codepage variable.
+    eol = data.index(b"\n", end - 1) + 1 if b"\n" in data[end:end + 4] else end
+    declared = data[:eol] + nl.join([b"  9", b"$DWGCODEPAGE", b"  3", b"ANSI_932", b""]) + data[eol:]
+    fd, tmp = tempfile.mkstemp(suffix=".dxf")
+    with open(fd, "wb") as fh:
+        fh.write(declared)
+    return tmp
+
+
 def load(path: str) -> tuple[Drawing, int]:
     """Open a DXF tolerantly. Returns the document and the audit error count."""
-    doc, auditor = recover.readfile(path)
+    import os
+
+    declared = _declare_shift_jis_if_undeclared(path)
+    try:
+        doc, auditor = recover.readfile(declared or path)
+    finally:
+        if declared:
+            os.unlink(declared)
     return doc, len(auditor.errors)
 
 

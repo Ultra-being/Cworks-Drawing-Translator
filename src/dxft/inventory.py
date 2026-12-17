@@ -641,6 +641,34 @@ def _declare_shift_jis_if_undeclared(path: str) -> str | None:
     return tmp
 
 
+def _tolerate_illegal_layer_names() -> None:
+    """Some CAD exports carry layer names with characters DXF forbids, such as a
+    trailing "?". ezdxf loads them, then refuses to copy the name onto the
+    end-of-polyline marker (SEQEND) it builds itself, and the whole read fails
+    with 'Invalid value ... for attribute "layer"'. Build the marker, then give
+    it the name unchecked, so the drawing keeps its layer names as they were."""
+    from ezdxf.entities.subentity import LinkedEntities
+    from ezdxf.lldxf import validator
+
+    original = LinkedEntities.new_seqend
+
+    def new_seqend(self):
+        name = self.dxf.layer
+        if validator.is_valid_layer_name(name):
+            return original(self)
+        self.dxf.layer = "0"
+        try:
+            original(self)
+        finally:
+            self.dxf.__dict__["layer"] = name
+        self.seqend.dxf.__dict__["layer"] = name
+
+    LinkedEntities.new_seqend = new_seqend
+
+
+_tolerate_illegal_layer_names()
+
+
 def load(path: str) -> tuple[Drawing, int]:
     """Open a DXF tolerantly. Returns the document and the audit error count."""
     import os

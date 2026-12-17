@@ -411,6 +411,12 @@ straight back.
 Put it in the project's memory, as described above. Do not fix the same term sheet by
 sheet.
 
+### Read fails with `Invalid value ... for attribute "layer"`
+
+A layer name in the drawing holds a character CAD software does not allow, most often a
+trailing `?`. The app now reads it and keeps the name as it is. On a job that failed
+before this fix, press **Re-read drawing**.
+
 ---
 
 ## D. What to do before asking for help

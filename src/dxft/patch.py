@@ -485,6 +485,51 @@ def verify(original_path: str, output_path: str, added_text: int = 0,
                         text_before=ta, text_after=tb, problems=problems)
 
 
+_AUTOCAD_ILLEGAL = re.compile(r'[<>/":;?*|=`,]')
+
+
+def legal_layer_names(path: str, encoding: str) -> dict[str, str]:
+    """Rename, in the written DXF, layers AutoCAD will not open a file over.
+
+    Some exports carry a layer such as "name?". The drawing reads here, and
+    AutoCAD then refuses the whole translated file. Each forbidden character
+    becomes "_". Done on the file's lines after verify, so nothing else in it
+    moves. Returns {old name: new name}."""
+    with open(path, "rb") as f:
+        lines = f.read().split(b"\n")
+
+    def text(line: bytes) -> str:
+        return line.rstrip(b"\r").decode(encoding, "surrogateescape")
+
+    bad = set()
+    for i in range(0, len(lines) - 1, 2):
+        if lines[i].strip() == b"8":
+            name = text(lines[i + 1])
+            # A leading * is Autodesk's own; a backslash is an escaped character.
+            if "\\" not in name and _AUTOCAD_ILLEGAL.search(name.removeprefix("*")):
+                bad.add(name)
+    if not bad:
+        return {}
+    taken = {text(line).lower() for line in lines[1::2]}
+    renamed: dict[str, str] = {}
+    for name in sorted(bad):
+        head = "*" if name.startswith("*") else ""
+        new = head + _AUTOCAD_ILLEGAL.sub("_", name[len(head):])
+        while new.lower() in taken:
+            new += "_"
+        taken.add(new.lower())
+        renamed[name] = new
+    swap = {o.encode(encoding, "surrogateescape"): n.encode(encoding, "surrogateescape")
+            for o, n in renamed.items()}
+    for i in range(1, len(lines), 2):
+        body = lines[i].rstrip(b"\r")
+        if body in swap:
+            lines[i] = swap[body] + lines[i][len(body):]
+    with open(path, "wb") as f:
+        f.write(b"\n".join(lines))
+    return renamed
+
+
 def save(doc: Drawing, path: str) -> None:
     # Keep the drawing's own version; ezdxf writes UTF-8 for R2007+.
     doc.saveas(path)

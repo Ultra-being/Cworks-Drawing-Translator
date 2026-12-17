@@ -623,6 +623,7 @@ class Job:
             res = pt.apply(doc, items, segments, approved, self.meta["target"], wfs)
             out = self.output_path
             pt.save(doc, str(out))
+            encoding = doc.output_encoding
             # Let the patched drawing go before verifying. It is on disk by
             # now, and verify opens files of its own: holding this one as
             # well put three copies of a large set in memory at once, which
@@ -636,6 +637,9 @@ class Job:
             # to work out something already written down.
             ver = pt.verify(str(self.input_path), str(out), added_text=res.added_lines,
                             before=inv_data.get("measure"))
+            # After verify, which compares layer names with the input's.
+            for old, new in pt.legal_layer_names(str(out), encoding).items():
+                res.style_changes.append(f"Layer renamed so AutoCAD opens the file: '{old}' -> '{new}'")
         # Back to DWG before the report is written, so the report can say
         # whether it worked. Done here rather than on download: the file can
         # take minutes, and a download request is the wrong place to wait.

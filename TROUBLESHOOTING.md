@@ -411,6 +411,13 @@ straight back.
 Put it in the project's memory, as described above. Do not fix the same term sheet by
 sheet.
 
+### AutoCAD will not open the translated DXF
+
+Seen when a layer name holds a character AutoCAD forbids, usually a trailing `?`. The app
+now changes that character to `_` when it writes the file, and the report lists each
+renamed layer. For a file downloaded before this fix, press **Patch & verify** again and
+download it again. There is no new translation cost.
+
 ### Read fails with `Invalid value ... for attribute "layer"`
 
 A layer name in the drawing holds a character CAD software does not allow, most often a
